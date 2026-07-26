@@ -1,29 +1,23 @@
-const injectContentToTab = (tab: chrome.tabs.Tab): Promise<void> =>
-  new Promise((resolve, reject) => {
-    if (tab.id === undefined) {
-      resolve();
-      return;
-    }
+const injectContentToTab = async (tab: chrome.tabs.Tab) => {
+  // Under some circumstances a Tab may not be assigned an ID
+  if (tab.id === undefined) {
+    return;
+  }
 
-    // Top frame only: with allFrames, cross-origin iframes in the page
-    // fail the whole call with a host permission error
-    chrome.tabs.insertCSS(
-      tab.id,
-      {
-        file: 'styles/content.css',
-        runAt: 'document_start',
+  const manifest = chrome.runtime.getManifest();
+  const cssFiles = manifest.content_scripts?.[0].css ?? [];
+
+  // Top frame only: with allFrames, cross-origin iframes in the page
+  // fail the whole call with a host permission error
+  if (cssFiles.length > 0) {
+    await chrome.scripting.insertCSS({
+      target: {
+        tabId: tab.id,
       },
-      () => {
-        // Manifest V2 surfaces failures via chrome.runtime.lastError
-        // instead of a rejected promise
-        if (chrome.runtime.lastError) {
-          reject(chrome.runtime.lastError);
-          return;
-        }
-        resolve();
-      },
-    );
-  });
+      files: cssFiles,
+    });
+  }
+};
 
 // Update extension content for tabs the extension has host permission for
 chrome.tabs.query({ url: 'https://qiita.com/*' }, async (tabs) => {
@@ -41,11 +35,6 @@ chrome.tabs.query({ url: 'https://qiita.com/*' }, async (tabs) => {
     // Skip tabs whose page is not loaded (e.g. restored but never
     // activated); the declared content script covers them on load
     if (tab.status === 'unloaded') {
-      continue;
-    }
-
-    // Under some circumstances a Tab may not be assigned an ID
-    if (tab.id === undefined) {
       continue;
     }
 
