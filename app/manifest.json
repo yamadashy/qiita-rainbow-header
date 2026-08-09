@@ -33,5 +33,21 @@
   ],
   "host_permissions": [
     "https://qiita.com/*"
-  ]
+  ],
+  "__firefox__background": {
+    "scripts": [
+      "scripts/background.js"
+    ]
+  },
+  "__firefox__browser_specific_settings": {
+    "gecko": {
+      "id": "{1699d93d-5673-44f2-855c-7b66b63210ca}",
+      "strict_min_version": "109.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
 }
